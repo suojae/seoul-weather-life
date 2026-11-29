@@ -11,6 +11,7 @@ import yaml
 
 _RAW_TABLE = re.compile(r"^raw\.[a-z_][a-z0-9_]*$")
 _NAME = re.compile(r"^[a-z_][a-z0-9_]*$")
+KINDS = ("fact", "reference")
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,9 @@ class Source:
     raw_table: str
     path_params: tuple[str, ...] = field(default_factory=tuple)
     params: dict = field(default_factory=dict)  # 클라이언트별 추가 설정 (예: ASOS stations)
+    # fact: 매일 쌓이는 활동 데이터. 모두 갱신되면 transform DAG이 돈다.
+    # reference: 기준 정보 스냅샷 (대여소·역·행정동·공휴일). transform을 깨우지 않고 다음 변환 때 반영된다.
+    kind: str = "fact"
 
     def __post_init__(self) -> None:
         if not _NAME.match(self.name):
@@ -31,6 +35,8 @@ class Source:
         # raw_table은 SQL에 식별자로 들어가므로 형식을 강제한다
         if not _RAW_TABLE.match(self.raw_table):
             raise ValueError(f"{self.name}: raw_table must look like raw.<name>, got {self.raw_table!r}")
+        if self.kind not in KINDS:
+            raise ValueError(f"{self.name}: kind must be one of {KINDS}, got {self.kind!r}")
         if self.lag_days < 0:
             raise ValueError(f"{self.name}: lag_days must be >= 0")
 

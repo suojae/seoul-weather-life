@@ -121,7 +121,7 @@ flowchart TB
 flowchart LR
     API["소스 API"] -->|extract| L[("SeaweedFS<br/>landing/소스/dt=날짜/page-NNNNN.json")]
     L -->|load| R[("웨어하우스<br/>raw.소스 (dt, record jsonb)")]
-    R -.->|Asset 갱신| T["transform (예정)"]
+    R -.->|Asset 갱신| T["transform"]
 ```
 
 - **수집 대상 날짜** = 실행 시각(KST)의 날짜 − `lag_days`. 공개 전이면 `DataNotReady`로 실패시키고 1시간 뒤 재시도한다(최대 3회). 첫 페이지를 받기 전에는 랜딩 존을 지우지 않아 이전 원본이 남는다.
@@ -134,6 +134,15 @@ flowchart LR
 | `seoul_subway_daily` | `CardSubwayStatsNew` | 3일 | 약 600 |
 | `seoul_bike_rent_daily` | `tbCycleRentUseDayInfo` | 1일 | 4~6만 |
 | `kma_asos_hourly` | ASOS 시간자료 `getWthrDataList` (공공데이터포털) | 1일 | 관측소당 24 |
+
+기준 정보(`kind: reference`)는 활동 데이터와 같은 DAG 팩토리로 수집하지만, 날짜 대신 **스냅샷**을 쌓는다. `lag_days: 0`이라 dt가 곧 스냅샷 날짜이고, staging은 가장 최근 dt만 쓴다. transform DAG을 깨우지 않으며 다음 변환 때 반영된다.
+
+| 소스 | API / 파일 | 주기 | 행 수 |
+|---|---|---|---|
+| `seoul_bike_station` | `tbCycleStationInfo` | 매일 | 약 3,300 대여소 |
+| `seoul_subway_station` | `subwayStationMaster` | 매일 | 약 780 역 × 노선 (수도권 포함) |
+| `kasi_holidays` | 특일 정보 `getRestDeInfo` (공공데이터포털, 활용신청 필요) | 매주 | 전년~다음 해 공휴일 |
+| `admdong_boundary` | 행정동 경계 GeoJSON ([vuski/admdongkor](https://github.com/vuski/admdongkor), 버전 고정 URL) | 매월 | 전국 약 3,500 행정동 |
 
 ASOS는 요청 한 번에 관측소 하나만 받으므로 `params.stations`의 관측소마다 요청한다. 현재는 서울(108)만 받는다.
 
@@ -156,13 +165,30 @@ ASOS는 요청 한 번에 관측소 하나만 받으므로 `params.stations`의 
 - dbt Core 1.12 + dbt-postgres. Airflow와 의존성이 겹치지 않게 이미지 안의 별도 가상환경(`DBT_EXECUTABLE`)에 설치한다.
 - 타깃: `prod`는 `staging`·`core`·`marts` 스키마에 그대로 쓰고(Airflow만 사용), `dev`는 `dev_staging`처럼 접두사를 붙여 운영 테이블을 건드리지 않는다 (`macros/generate_schema_name.sql`). 접속 정보는 환경변수에서 읽는다.
 - `make dbt-dev`로 worker 컨테이너 안에서 dev 타깃을 빌드·테스트한다.
-- **`transform` DAG**: `sources.yml`의 raw Asset이 모두 갱신되면 실행된다. `dbt source freshness`(36시간 경고, 72시간 오류) 뒤에 Cosmos가 모델마다 `run`·`test` 태스크를 만들어 `dbt` 큐에서 돌린다. 테스트가 실패하면 하위 모델은 실행되지 않는다.
+- **`transform` DAG**: `sources.yml`의 fact 소스 raw Asset이 모두 갱신되면 실행된다. fact 소스의 `dbt source freshness`(36시간 경고, 72시간 오류) 뒤에 Cosmos가 모델마다 `run`·`test` 태스크를 만들어 `dbt` 큐에서 돌린다. 테스트가 실패하면 하위 모델은 실행되지 않는다. `relationships`처럼 모델 둘을 보는 테스트는 별도 태스크로 떼어 두 모델이 다 만들어진 뒤 돌린다 (`test_indirect_selection=cautious` + `should_detach_multiple_parents_tests`).
 
 | staging 모델 | 그레인 | 주요 정리 |
 |---|---|---|
 | `stg_kma__asos_hourly` | 관측소 × 정시 | 빈 문자열 → null, 강수량 빈 값 → 0 (강수 없음) |
 | `stg_seoul__subway_daily` | 사용일 × 호선 × 역명 | 역 ID가 없어 역명으로 식별 |
 | `stg_seoul__bike_rent_daily` | 대여일 × rnum | 같은 대여소·이용권·성별·연령 조합이 여러 행으로 와서 원본 행 단위 유지. 성별 `M/m/F/f/빈 값` → `M/F/null` |
+
+| `stg_seoul__bike_station` | 대여소 (최근 스냅샷) | 좌표 0 → null |
+| `stg_seoul__subway_station` | 역 × 노선 (최근 스냅샷) | |
+| `stg_kasi__holidays` | 공휴일 (최근 스냅샷) | raw 테이블이 아직 없으면 빈 결과 (활용신청 전에도 dim_date가 만들어지게) |
+| `stg_admdong__boundary` | 서울 행정동 (최근 스냅샷) | 시도 코드 11만, GeoJSON → PostGIS MultiPolygon (EPSG:4326) |
+
+따릉이 이용 정보의 `RENT_ID`는 이름과 달리 대여소 번호("01337")라 `station_no`로 부른다. 대여소 정보의 `RENT_NO`와 같고, `RENT_ID`("ST-10")와는 다르다.
+
+| core 차원 | 그레인 | 만드는 법 |
+|---|---|---|
+| `dim_date` | 하루 (2025~2027) | 생성한 날짜 + 공휴일. 요일·주말·근무일·계절 |
+| `dim_hour` | 0~23시 | 시간대 (심야·새벽·출근·낮·퇴근·저녁) |
+| `dim_dong` | 서울 행정동 427개 | 경계 geom (GiST 인덱스), 대표점, 면적. 통계청 8자리·행안부 10자리 코드 둘 다 |
+| `dim_bike_station` | 대여소 | 좌표를 행정동 경계에 공간 조인. 경계 밖이면 300m 이내 가장 가까운 동 |
+| `dim_subway_station` | 승하차 데이터의 호선 × 역명 | 역사 마스터와 이름 매칭 (호선+역명 → 역명만). 다른 이름은 seed(`subway_line_map`, `subway_station_aliases`)로 맞춘 뒤 좌표 → 행정동 |
+
+2026-11-29 기준 매칭률: 따릉이 이용 → 대여소 100%, 지하철 승하차 → 역 좌표 100% (623개 중 서울 안 391개). 좌표가 없는 대여소 3곳은 `dong_code`가 null이고 테스트가 경고로 알린다.
 
 데이터 테스트: 키 조합 유일성(`unique_combination`), 물리적 범위(`value_between`: 기온 −40~45℃, 습도 0~100% 등), not_null, 허용값.
 

@@ -43,7 +43,7 @@ def build_dag(source: Source):
         start_date=pendulum.datetime(2026, 11, 1, tz=KST),
         catchup=False,
         max_active_runs=3,
-        tags=["ingest", source.client],
+        tags=["ingest", source.kind, source.client],
         default_args={"retries": 3, "retry_delay": timedelta(hours=1)},
     )
     def ingest():

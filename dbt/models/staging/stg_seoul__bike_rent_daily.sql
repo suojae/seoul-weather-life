@@ -10,7 +10,7 @@ with source as (
 select
     (record ->> 'RENT_DT')::date                                as rent_date,
     (record ->> 'RNUM')::int                                    as rnum,
-    record ->> 'RENT_ID'                                        as station_id,
+    record ->> 'RENT_ID'                                        as station_no,     -- 이름은 RENT_ID지만 대여소 번호("01337")다. 대여소 정보의 RENT_NO와 같다
     regexp_replace(record ->> 'RENT_NM', '^\d+\.\s*', '')       as station_name,   -- "733. 신정이펜하우스" → "신정이펜하우스"
     record ->> 'RENT_TYPE'                                      as pass_type,
     case upper(record ->> 'GENDER_CD') when 'M' then 'M' when 'F' then 'F' end

@@ -17,6 +17,7 @@ from datetime import date
 import httpx
 
 from swl.clients.base import Page
+from swl.clients.datagokr import gateway_error, items
 from swl.errors import DataNotReady, SourceError
 from swl.sources import Source
 
@@ -74,7 +75,7 @@ class AsosHourlyClient:
 
     @staticmethod
     def rows_from_body(body: bytes) -> list[dict]:
-        return _items(json.loads(body)["response"].get("body", {}))
+        return items(json.loads(body)["response"].get("body", {}))
 
     @staticmethod
     def _parse(service: str, station: int, resp: httpx.Response) -> tuple[list[dict], int]:
@@ -83,6 +84,8 @@ class AsosHourlyClient:
         except ValueError as exc:
             # 인증키 오류 등은 XML(OpenAPI_ServiceResponse)로 온다
             raise SourceError(f"{service} stn={station}: non-JSON response: {resp.text[:200]}") from exc
+        if err := gateway_error(data):
+            raise SourceError(f"{service} stn={station}: {err}")
 
         header = data["response"]["header"]
         code, msg = header.get("resultCode"), header.get("resultMsg", "")
@@ -91,11 +94,5 @@ class AsosHourlyClient:
         if code != _OK:
             raise SourceError(f"{service} stn={station}: {code} {msg}")
         body = data["response"].get("body", {})
-        return _items(body), int(body.get("totalCount", 0))
+        return items(body), int(body.get("totalCount", 0))
 
-
-def _items(body: dict) -> list[dict]:
-    # 결과가 없으면 items가 빈 문자열로 오기도 한다
-    items = body.get("items") or {}
-    item = items.get("item", []) if isinstance(items, dict) else []
-    return item if isinstance(item, list) else [item]

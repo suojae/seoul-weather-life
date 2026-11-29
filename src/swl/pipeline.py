@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from swl import landing, loaders
-from swl.clients import AsosHourlyClient, Client, SeoulOpenApiClient
+from swl.clients import AsosHourlyClient, Client, GeoJsonClient, KasiHolidayClient, SeoulOpenApiClient
 from swl.sources import Source
 
 
@@ -33,6 +33,11 @@ CLIENTS: dict[str, ClientSpec] = {
         make=lambda: AsosHourlyClient(os.environ.get("KMA_SERVICE_KEY", "")),
         parse_rows=AsosHourlyClient.rows_from_body,
     ),
+    "kasi_holidays": ClientSpec(
+        make=lambda: KasiHolidayClient(os.environ.get("KMA_SERVICE_KEY", "")),
+        parse_rows=KasiHolidayClient.rows_from_body,
+    ),
+    "geojson": ClientSpec(make=GeoJsonClient, parse_rows=GeoJsonClient.rows_from_body),
 }
 
 
