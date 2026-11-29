@@ -190,6 +190,16 @@ ASOS는 요청 한 번에 관측소 하나만 받으므로 `params.stations`의 
 
 2026-11-29 기준 매칭률: 따릉이 이용 → 대여소 100%, 지하철 승하차 → 역 좌표 100% (623개 중 서울 안 391개). 좌표가 없는 대여소 3곳은 `dong_code`가 null이고 테스트가 경고로 알린다.
 
+| core 팩트 | 그레인 | 키 | 측정값 |
+|---|---|---|---|
+| `fct_weather_hourly` | 관측소 × 정시 | `date_key`, `hour`, `station_id` | 기온·강수·습도·풍속 등, `is_rain`, `rain_band` (기상청 시간 강수 강도: 약한 비 3mm 미만 · 보통 3~15 · 강한 15~30 · 매우 강한 30 이상) |
+| `fct_bike_rides_daily` | 대여소 × 대여일 | `date_key`, `station_no` | 이용 건수(정기권·일일권·기타로도 나눔), 거리·시간·칼로리·탄소 |
+| `fct_subway_ridership_daily` | 역(호선 × 역명) × 사용일 | `date_key`, `station_key` | 승차·하차·합계 |
+
+팩트에는 키와 측정값만 두고, 행정동 같은 속성은 차원에서 잇는다. 대여소의 행정동이 바뀌어도 팩트를 다시 만들 필요가 없다.
+
+**증분 적재**: 팩트는 `incremental` + `delete+insert`이고, 날짜 컬럼이 교체 단위다. 지난 실행 이후 `loaded_at`이 커진 행만 읽어(`macros/new_loads.sql`) 그 날짜의 행을 통째로 바꾼다. raw가 dt 파티션 단위로 교체되므로 backfill·재적재한 날짜도 그날만 다시 계산된다. 모델 로직을 바꿨다면 `--full-refresh`로 다시 만든다.
+
 데이터 테스트: 키 조합 유일성(`unique_combination`), 물리적 범위(`value_between`: 기온 −40~45℃, 습도 0~100% 등), not_null, 허용값.
 
 ### 버스 매트릭스
@@ -198,11 +208,11 @@ ASOS는 요청 한 번에 관측소 하나만 받으므로 `params.stations`의 
 
 | 팩트 | 그레인 | dim_date | dim_hour | dim_dong | 주제 차원 |
 |---|---|:-:|:-:|:-:|---|
-| `fct_weather_hourly` | 행정동 × 시간 | ✓ | ✓ | ✓ | |
+| `fct_weather_hourly` | 관측소 × 시간 (지금은 ASOS 서울 1곳. AWS를 붙이면 행정동 × 시간) | ✓ | ✓ | | |
 | `fct_air_quality_hourly` | 행정동 × 시간 | ✓ | ✓ | ✓ | |
 | `fct_bike_rides_daily` | 대여소 × 일 | ✓ | | ✓ | dim_bike_station |
 | `fct_bike_availability` | 대여소 × 10분 | ✓ | ✓ | ✓ | dim_bike_station |
-| `fct_subway_ridership` | 역 × 일 | ✓ | ✓ | ✓ | dim_subway_station |
+| `fct_subway_ridership_daily` | 역 × 일 | ✓ | | ✓ | dim_subway_station |
 | `fct_living_population` | 행정동 × 시간 | ✓ | ✓ | ✓ | |
 | `fct_place_congestion` | 장소 × 10분 | ✓ | ✓ | ✓ | dim_place |
 | **`mart_weather_impact`** | 행정동 × 일 × 날씨 유형 | ✓ | | ✓ | dim_weather_type |

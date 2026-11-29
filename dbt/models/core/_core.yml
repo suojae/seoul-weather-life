@@ -90,3 +90,88 @@ models:
               arguments:
                 to: ref('dim_dong')
                 field: dong_code
+
+  # ── 팩트 (증분: 새로 적재된 날짜만 delete+insert) ─────────────────────
+
+  - name: fct_weather_hourly
+    description: 시간별 날씨. 관측소 × 정시 한 행.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [station_id, observed_at]
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: hour
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_hour')
+                field: hour
+      - name: precipitation_mm
+        data_tests:
+          - not_null
+          - value_between:
+              arguments:
+                min_value: 0
+                max_value: 150
+      - name: rain_band
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [없음, 약한 비, 보통 비, 강한 비, 매우 강한 비]
+
+  - name: fct_bike_rides_daily
+    description: 따릉이 일별 이용. 대여소 × 대여일 한 행.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [station_no, rent_date]
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: station_no
+        description: dim_bike_station.station_no. 폐쇄된 대여소는 최근 스냅샷에 없을 수 있다
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_bike_station')
+                field: station_no
+              config:
+                severity: warn
+      - name: rides
+        description: 이용 건수. rides_season_pass + rides_day_pass + rides_other_pass와 같다
+        data_tests: [not_null]
+
+  - name: fct_subway_ridership_daily
+    description: 지하철 일별 승하차. 역(호선 × 역명) × 사용일 한 행.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [station_key, use_date]
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: station_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_subway_station')
+                field: station_key
