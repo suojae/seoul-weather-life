@@ -76,13 +76,13 @@ CARDS = {
     "kpi_bike": {
         "name": "비 온 날 따릉이 (평소 대비)",
         "display": "scalar",
-        "sql": f'select {BIKE} as "따릉이 증감률"\nfrom {MART}\nwhere weather_type_code = \'rain\' {GU_FILTER}',
+        "sql": f"select {BIKE} as \"따릉이 증감률\"\nfrom {MART}\nwhere weather_type_code = 'rain' {GU_FILTER}",
         "viz": {"column_settings": {col("따릉이 증감률"): PCT}},
     },
     "kpi_subway": {
         "name": "비 온 날 지하철 (평소 대비)",
         "display": "scalar",
-        "sql": f'select {SUBWAY} as "지하철 증감률"\nfrom {MART}\nwhere weather_type_code = \'rain\' {GU_FILTER}',
+        "sql": f"select {SUBWAY} as \"지하철 증감률\"\nfrom {MART}\nwhere weather_type_code = 'rain' {GU_FILTER}",
         "viz": {"column_settings": {col("지하철 증감률"): PCT}},
     },
     "kpi_days": {
@@ -157,7 +157,8 @@ INTRO = (
     "(공휴일은 일요일과 묶고, 그날 자신은 뺀다). "
     "**비 온 날**: ASOS 서울 관측소 일 강수량 1mm 이상. 서울 전체 증감률은 sum(실제) / sum(평소) − 1.\n\n"
     "맑은 날끼리 비교해도 지하철은 −2–3%가 나오므로 그 정도는 잡음이다. "
-    "평소 기준 맑은 날 수가 1–2일이면 값이 흔들린다. 추석처럼 일요일보다도 이용이 적은 날은 날씨와 상관없이 낮게 나온다."
+    "평소 기준 맑은 날 수가 1–2일이면 값이 흔들린다. "
+    "추석처럼 일요일보다도 이용이 적은 날은 날씨와 상관없이 낮게 나온다."
 )
 
 # 대시보드 배치 (가로 24칸): 카드 key → (row, col, size_x, size_y)
@@ -279,31 +280,48 @@ def ensure_dashboard(mb: Metabase, collection_id: int, card_ids: dict[str, int])
         {
             "id": -1,
             "card_id": None,
-            "row": 0, "col": 0, "size_x": 24, "size_y": 3,
+            "row": 0,
+            "col": 0,
+            "size_x": 24,
+            "size_y": 3,
             "visualization_settings": {
-                "virtual_card": {"name": None, "display": "text", "visualization_settings": {},
-                                 "dataset_query": {}, "archived": False},
+                "virtual_card": {
+                    "name": None,
+                    "display": "text",
+                    "visualization_settings": {},
+                    "dataset_query": {},
+                    "archived": False,
+                },
                 "text": INTRO,
             },
             "parameter_mappings": [],
         }
     ]
     for i, (key, (row, col_, sx, sy)) in enumerate(LAYOUT.items(), start=2):
-        dashcards.append({
-            "id": -i,
-            "card_id": card_ids[key],
-            "row": row, "col": col_, "size_x": sx, "size_y": sy,
-            "visualization_settings": {},
-            "parameter_mappings": [
-                {"parameter_id": "gu", "card_id": card_ids[key], "target": ["variable", ["template-tag", "gu"]]}
-            ],
-        })
-    mb.call("PUT", f"/dashboard/{dash_id}", {
-        "name": DASHBOARD,
-        "description": "mart_weather_impact 기반. 비 온 날 따릉이·지하철 이용이 평소보다 얼마나 변하는지.",
-        "parameters": [{"id": "gu", "name": "구", "slug": "gu", "type": "string/=", "sectionId": "string"}],
-        "dashcards": dashcards,
-    })
+        dashcards.append(
+            {
+                "id": -i,
+                "card_id": card_ids[key],
+                "row": row,
+                "col": col_,
+                "size_x": sx,
+                "size_y": sy,
+                "visualization_settings": {},
+                "parameter_mappings": [
+                    {"parameter_id": "gu", "card_id": card_ids[key], "target": ["variable", ["template-tag", "gu"]]}
+                ],
+            }
+        )
+    mb.call(
+        "PUT",
+        f"/dashboard/{dash_id}",
+        {
+            "name": DASHBOARD,
+            "description": "mart_weather_impact 기반. 비 온 날 따릉이·지하철 이용이 평소보다 얼마나 변하는지.",
+            "parameters": [{"id": "gu", "name": "구", "slug": "gu", "type": "string/=", "sectionId": "string"}],
+            "dashcards": dashcards,
+        },
+    )
     print(f"대시보드 준비: {MB_URL}/dashboard/{dash_id}")
     return dash_id
 

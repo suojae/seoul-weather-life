@@ -95,4 +95,3 @@ class AsosHourlyClient:
             raise SourceError(f"{service} stn={station}: {code} {msg}")
         body = data["response"].get("body", {})
         return items(body), int(body.get("totalCount", 0))
-

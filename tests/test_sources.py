@@ -36,4 +36,13 @@ def test_kinds_split_fact_and_reference():
 
 def test_rejects_unknown_kind():
     with pytest.raises(ValueError):
-        Source(name="s", description="", client="c", service="v", lag_days=0, schedule="@daily", raw_table="raw.s", kind="dim")
+        Source(
+            name="s",
+            description="",
+            client="c",
+            service="v",
+            lag_days=0,
+            schedule="@daily",
+            raw_table="raw.s",
+            kind="dim",
+        )
