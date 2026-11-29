@@ -7,6 +7,8 @@
 #   schedule     : cron (Asia/Seoul)
 #   raw_table    : 적재할 웨어하우스 테이블 (raw 스키마)
 #   params       : 클라이언트별 추가 설정
+#   kind         : fact(기본) — 매일 쌓이는 활동 데이터. 모두 갱신되면 transform DAG이 돈다
+#                  reference — 기준 정보 스냅샷. dt는 스냅샷 날짜. transform을 깨우지 않는다
 
 sources:
   seoul_subway_daily:
@@ -36,3 +38,46 @@ sources:
     lag_days: 1        # 2026-11-27 확인: 전날 자료까지 제공 (당일 요청 시 resultCode 99)
     schedule: "0 7 * * *"
     raw_table: raw.kma_asos_hourly
+
+  # ── 기준 정보 (reference) ─────────────────────────────────────────────
+
+  seoul_bike_station:
+    description: 따릉이 대여소 정보 — 대여소 ID·이름·주소·좌표·거치대 수 (전체 스냅샷)
+    kind: reference
+    client: seoul_openapi
+    service: tbCycleStationInfo
+    lag_days: 0
+    schedule: "30 6 * * *"
+    raw_table: raw.seoul_bike_station
+
+  seoul_subway_station:
+    description: 서울시 역사 마스터 — 역명·호선·좌표 (전체 스냅샷)
+    kind: reference
+    client: seoul_openapi
+    service: subwayStationMaster
+    lag_days: 0
+    schedule: "30 6 * * *"
+    raw_table: raw.seoul_subway_station
+
+  kasi_holidays:
+    description: 한국천문연구원 특일 정보 — 공휴일·대체공휴일 (전년~다음 해 전체 스냅샷)
+    kind: reference
+    client: kasi_holidays
+    service: getRestDeInfo
+    params:
+      years_back: 1
+      years_ahead: 1
+    lag_days: 0
+    schedule: "0 6 * * 1"   # 임시공휴일이 중간에 추가될 수 있어 매주 다시 받는다
+    raw_table: raw.kasi_holidays
+
+  admdong_boundary:
+    description: 전국 행정동 경계 GeoJSON (통계청 경계 기반, vuski/admdongkor)
+    kind: reference
+    client: geojson
+    service: admdongkor
+    params:
+      url: https://raw.githubusercontent.com/vuski/admdongkor/master/ver20261001/HangJeongDong_ver20261001.geojson
+    lag_days: 0
+    schedule: "0 6 1 * *"   # 경계는 분기마다 바뀐다. 새 버전이 나오면 url을 올린다
+    raw_table: raw.admdong_boundary

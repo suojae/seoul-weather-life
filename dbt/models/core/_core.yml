@@ -1,0 +1,92 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: 날짜 차원. 하루 한 행. 공휴일은 한국천문연구원 특일 정보 기준.
+    columns:
+      - name: date_key
+        description: YYYYMMDD 정수. 팩트의 날짜 키
+        data_tests: [unique, not_null]
+      - name: date_day
+        data_tests: [unique, not_null]
+      - name: day_of_week
+        description: ISO 요일 (1 = 월요일 … 7 = 일요일)
+      - name: is_workday
+        description: 주말도 공휴일도 아닌 날
+        data_tests: [not_null]
+
+  - name: dim_hour
+    description: 시간 차원. 0~23시.
+    columns:
+      - name: hour
+        data_tests: [unique, not_null]
+      - name: time_band
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [심야, 새벽, 출근, 낮, 퇴근, 저녁]
+
+  - name: dim_dong
+    description: 서울 행정동 차원. 경계(geom)는 EPSG:4326 MultiPolygon, GiST 인덱스가 있다.
+    columns:
+      - name: dong_code
+        description: 통계청 행정구역분류 8자리 코드
+        data_tests: [unique, not_null]
+      - name: dong_code_mois
+        description: 행정안전부 행정기관코드 10자리 (생활인구 등 서울시 데이터가 쓰는 코드)
+        data_tests: [unique, not_null]
+      - name: gu_name
+        data_tests: [not_null]
+      - name: geom
+        data_tests: [not_null]
+
+  - name: dim_bike_station
+    description: 따릉이 대여소 차원. 최근 스냅샷 기준 대여소 하나가 한 행.
+    columns:
+      - name: station_id
+        description: 대여소 ID ("ST-10")
+        data_tests: [unique, not_null]
+      - name: station_no
+        description: 대여소 번호 ("00108"). 이용 정보(stg_seoul__bike_rent_daily.station_no)와 잇는 키
+        data_tests: [unique, not_null]
+      - name: dong_code
+        description: 좌표로 찾은 행정동. 좌표가 없거나 서울 밖이면 null
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_dong')
+                field: dong_code
+          - not_null:
+              config:
+                severity: warn   # 좌표 없는 대여소가 소수 있다
+      - name: dong_match
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [contains, nearest]
+
+  - name: dim_subway_station
+    description: 지하철역 차원. 승하차 데이터의 호선 × 역명 하나가 한 행. 수도권 역 포함.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [line_name, station_name]
+    columns:
+      - name: station_key
+        description: md5(호선명 | 역명). 팩트의 역 키
+        data_tests: [unique, not_null]
+      - name: match_method
+        description: 역사 마스터와 맞춘 방법. null이면 좌표를 못 찾은 역 → seeds/subway_station_aliases.csv에 추가
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - accepted_values:
+              arguments:
+                values: [line+name, name, line+name+alias, name+alias]
+      - name: dong_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_dong')
+                field: dong_code

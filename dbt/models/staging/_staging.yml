@@ -68,7 +68,8 @@ models:
     columns:
       - name: rent_date
         data_tests: [not_null]
-      - name: station_id
+      - name: station_no
+        description: 대여소 번호 ("01337"). dim_bike_station.station_no와 같다 (station_id "ST-…"와는 다르다)
         data_tests: [not_null]
       - name: gender
         description: M / F. 원자료의 소문자는 대문자로, 빈 값은 null
@@ -81,3 +82,48 @@ models:
           - not_null
           - value_between:
               arguments: {min_value: 0, max_value: 10000}
+
+  - name: stg_seoul__bike_station
+    description: 따릉이 대여소 정보 (최근 스냅샷). 대여소 하나가 한 행.
+    columns:
+      - name: station_id
+        data_tests: [unique, not_null]
+      - name: station_no
+        description: 대여소 번호. 이용 정보와 잇는 키
+        data_tests: [unique, not_null]
+      - name: lat
+        data_tests:
+          - value_between:
+              arguments: {min_value: 37.4, max_value: 37.75}
+      - name: lng
+        data_tests:
+          - value_between:
+              arguments: {min_value: 126.7, max_value: 127.2}
+
+  - name: stg_seoul__subway_station
+    description: 서울시 역사 마스터 (최근 스냅샷). 역 × 노선 하나가 한 행.
+    columns:
+      - name: station_code
+        data_tests: [unique, not_null]
+      - name: station_name
+        data_tests: [not_null]
+      - name: lat
+        data_tests: [not_null]
+
+  - name: stg_kasi__holidays
+    description: 공휴일 (최근 스냅샷). 같은 날 공휴일이 둘이면 두 행.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [holiday_date, holiday_name]
+    columns:
+      - name: holiday_date
+        data_tests: [not_null]
+
+  - name: stg_admdong__boundary
+    description: 서울 행정동 경계 (최근 스냅샷). 행정동 하나가 한 행.
+    columns:
+      - name: dong_code
+        data_tests: [unique, not_null]
+      - name: geom
+        data_tests: [not_null]

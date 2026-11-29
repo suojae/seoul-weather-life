@@ -16,3 +16,21 @@ sources:
         description: 서울 지하철 호선별 역별 일별 승하차 (dt = 사용일)
       - name: seoul_bike_rent_daily
         description: 따릉이 대여소별 일별 이용 정보 (dt = 대여일)
+
+      # 기준 정보 스냅샷 (dt = 스냅샷 날짜). staging은 가장 최근 스냅샷만 쓴다.
+      - name: seoul_bike_station
+        description: 따릉이 대여소 정보 스냅샷
+      - name: seoul_subway_station
+        description: 서울시 역사 마스터 스냅샷
+      - name: kasi_holidays
+        description: 한국천문연구원 특일 정보(공휴일) 스냅샷. 매주 수집
+        config:
+          freshness:
+            warn_after: {count: 9, period: day}
+            error_after: {count: 21, period: day}
+      - name: admdong_boundary
+        description: 전국 행정동 경계 GeoJSON. Feature 하나가 한 행. 매월 수집
+        config:
+          freshness:
+            warn_after: {count: 35, period: day}
+            error_after: {count: 70, period: day}

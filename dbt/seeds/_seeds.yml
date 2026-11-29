@@ -1,0 +1,13 @@
+version: 2
+
+seeds:
+  - name: subway_line_map
+    description: >
+      승하차 데이터의 호선명 → 역사 마스터의 노선명. 이름이 다른 것만 적는다 (같으면 그대로 매칭).
+      한 호선이 마스터에서 여러 노선으로 나뉘면 여러 행을 둔다 (7호선 → 7호선, 7호선(인천)).
+    config:
+      column_types: {ridership_line: text, master_route: text}
+  - name: subway_station_aliases
+    description: 승하차 데이터의 역명이 역사 마스터와 다를 때 쓰는 이름 대응표. 매칭 실패 역이 생기면 여기에 추가한다.
+    config:
+      column_types: {ridership_station_name: text, master_station_name: text, note: text}
