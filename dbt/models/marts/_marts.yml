@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: mart_weather_impact
+    description: >
+      날씨 영향 마트. 행정동 × 날짜 한 행. 따릉이 이용·지하철 승하차를 평소(같은 행정동·같은 달·같은 요일 그룹의
+      맑은 날 평균, 그날 자신 제외)와 비교한다. 소스 적재 범위 밖이거나 그 행정동에 대여소·역이 없으면 실제값이 null,
+      비교할 맑은 날이 없으면 기준선·증감률이 null이다. 서울시 전체는 sum(실제) / sum(기준선) - 1로 본다.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [dong_code, date_key]
+    columns:
+      - name: dong_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_dong')
+                field: dong_code
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: day_group
+        description: 요일. 공휴일은 무슨 요일이든 '일·공휴일'
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [월, 화, 수, 목, 금, 토, 일·공휴일]
+      - name: weather_type_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_weather_type')
+                field: weather_type_code
+      - name: bike_rides
+        description: 그 행정동 대여소의 대여 건수 합
+        data_tests:
+          - value_between:
+              arguments:
+                min_value: 0
+                max_value: 1000000
+      - name: bike_baseline_days
+        description: 기준선을 낸 맑은 날 수. 적으면(1~2일) 증감률이 흔들린다
+      - name: bike_change_pct
+        description: 평소 대비 증감률(%). 100 × (실제 / 기준선 − 1)
+      - name: subway_riders
+        description: 그 행정동 역의 승차 + 하차 합
+        data_tests:
+          - value_between:
+              arguments:
+                min_value: 0
+                max_value: 10000000
+      - name: subway_change_pct
+        description: 평소 대비 증감률(%). 100 × (실제 / 기준선 − 1)

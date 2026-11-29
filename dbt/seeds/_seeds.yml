@@ -11,3 +11,9 @@ seeds:
     description: 승하차 데이터의 역명이 역사 마스터와 다를 때 쓰는 이름 대응표. 매칭 실패 역이 생기면 여기에 추가한다.
     config:
       column_types: {ridership_station_name: text, master_station_name: text, note: text}
+  - name: weather_types
+    description: >
+      일 단위 날씨 유형. 하루에 여러 조건이 겹치면 priority가 작은 유형 하나만 붙인다 (비 온 폭염일 → 비).
+      임계값은 dbt_project.yml의 vars(weather_*)에 있고, 판정은 fct_weather_daily가 한다.
+    config:
+      column_types: {weather_type_code: text, weather_type_name: text, priority: int, rule: text}

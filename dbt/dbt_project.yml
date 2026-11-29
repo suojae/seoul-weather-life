@@ -12,6 +12,11 @@ clean-targets: ["target", "dbt_packages"]
 vars:
   dim_date_start: "2025-01-01"   # 공휴일 수집 범위(전년~다음 해)와 맞춘다
   dim_date_end: "2027-12-31"
+  # 날씨 유형 판정 기준 (seeds/weather_types.csv의 rule과 맞춘다)
+  weather_station_id: 108         # 행정동 날씨로 쓸 ASOS 관측소. AWS를 붙이면 행정동마다 가장 가까운 관측소로 바꾼다
+  weather_rain_day_mm: 1.0        # 일 강수량 1mm 이상이면 비 온 날 (기상청 강수일수 기준 중 하나)
+  weather_heatwave_tmax_c: 33     # 폭염주의보 기준: 일 최고기온 33℃ 이상
+  weather_coldwave_tmin_c: -12    # 한파주의보 기준: 아침 최저기온 -12℃ 이하
 
 models:
   seoul_weather_life:

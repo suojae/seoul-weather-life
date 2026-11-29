@@ -186,6 +186,7 @@ ASOS는 요청 한 번에 관측소 하나만 받으므로 `params.stations`의 
 | `dim_hour` | 0~23시 | 시간대 (심야·새벽·출근·낮·퇴근·저녁) |
 | `dim_dong` | 서울 행정동 427개 | 경계 geom (GiST 인덱스), 대표점, 면적. 통계청 8자리·행안부 10자리 코드 둘 다 |
 | `dim_bike_station` | 대여소 | 좌표를 행정동 경계에 공간 조인. 경계 밖이면 300m 이내 가장 가까운 동 |
+| `dim_weather_type` | 날씨 유형 5개 | seed `weather_types` (맑음·비·폭염·한파·미세먼지 나쁨). 조건이 겹치면 `priority`가 작은 쪽 (비 > 한파 > 폭염 > 미세먼지) |
 | `dim_subway_station` | 승하차 데이터의 호선 × 역명 | 역사 마스터와 이름 매칭 (호선+역명 → 역명만). 다른 이름은 seed(`subway_line_map`, `subway_station_aliases`)로 맞춘 뒤 좌표 → 행정동 |
 
 2026-11-29 기준 매칭률: 따릉이 이용 → 대여소 100%, 지하철 승하차 → 역 좌표 100% (623개 중 서울 안 391개). 좌표가 없는 대여소 3곳은 `dong_code`가 null이고 테스트가 경고로 알린다.
@@ -193,6 +194,7 @@ ASOS는 요청 한 번에 관측소 하나만 받으므로 `params.stations`의 
 | core 팩트 | 그레인 | 키 | 측정값 |
 |---|---|---|---|
 | `fct_weather_hourly` | 관측소 × 정시 | `date_key`, `hour`, `station_id` | 기온·강수·습도·풍속 등, `is_rain`, `rain_band` (기상청 시간 강수 강도: 약한 비 3mm 미만 · 보통 3~15 · 강한 15~30 · 매우 강한 30 이상) |
+| `fct_weather_daily` | 관측소 × 날짜 | `date_key`, `station_id`, `weather_type_code` | 일 강수량·강수 시간·07~21시 강수량, 최고·최저·평균 기온 등. 날씨 유형 판정: 비 = 일 강수량 1mm 이상, 한파 = 최저 −12℃ 이하, 폭염 = 최고 33℃ 이상 (`dbt_project.yml` vars) |
 | `fct_bike_rides_daily` | 대여소 × 대여일 | `date_key`, `station_no` | 이용 건수(정기권·일일권·기타로도 나눔), 거리·시간·칼로리·탄소 |
 | `fct_subway_ridership_daily` | 역(호선 × 역명) × 사용일 | `date_key`, `station_key` | 승차·하차·합계 |
 
@@ -209,18 +211,20 @@ ASOS는 요청 한 번에 관측소 하나만 받으므로 `params.stations`의 
 | 팩트 | 그레인 | dim_date | dim_hour | dim_dong | 주제 차원 |
 |---|---|:-:|:-:|:-:|---|
 | `fct_weather_hourly` | 관측소 × 시간 (지금은 ASOS 서울 1곳. AWS를 붙이면 행정동 × 시간) | ✓ | ✓ | | |
+| `fct_weather_daily` | 관측소 × 일 | ✓ | | | dim_weather_type |
 | `fct_air_quality_hourly` | 행정동 × 시간 | ✓ | ✓ | ✓ | |
 | `fct_bike_rides_daily` | 대여소 × 일 | ✓ | | ✓ | dim_bike_station |
 | `fct_bike_availability` | 대여소 × 10분 | ✓ | ✓ | ✓ | dim_bike_station |
 | `fct_subway_ridership_daily` | 역 × 일 | ✓ | | ✓ | dim_subway_station |
 | `fct_living_population` | 행정동 × 시간 | ✓ | ✓ | ✓ | |
 | `fct_place_congestion` | 장소 × 10분 | ✓ | ✓ | ✓ | dim_place |
-| **`mart_weather_impact`** | 행정동 × 일 × 날씨 유형 | ✓ | | ✓ | dim_weather_type |
+| **`mart_weather_impact`** | 행정동 × 일 (그날의 날씨 유형 하나) | ✓ | | ✓ | dim_weather_type |
 
 ### 핵심 설계 결정
 
 - **`dim_dong`이 연결고리** — 관측소·측정소·대여소·역 좌표를 PostGIS로 행정동에 배정한다. 날씨는 행정동마다 가장 가까운 AWS 관측소 값을 쓴다.
-- **"평소 대비"로 비교** — `mart_weather_impact`는 같은 요일·월의 맑은 날 평균을 기준선으로 증감률을 낸다. 날씨 유형: 맑음 · 비 · 폭염 · 한파 · 미세먼지 나쁨.
+- **"평소 대비"로 비교** — `mart_weather_impact`는 같은 행정동·같은 달·같은 요일 그룹의 맑은 날 평균(그날 자신 제외)을 기준선으로 따릉이 이용·지하철 승하차 증감률을 낸다. 공휴일은 무슨 요일이든 일요일과 묶는다 (`day_group = '일·공휴일'`). 토요일과 일요일은 지하철 승하차가 30% 넘게 달라 주말을 하나로 묶지 않는다. 날씨 유형: 맑음 · 비 · 폭염 · 한파 · 미세먼지 나쁨 (미세먼지는 대기질 수집 후). 서울시 전체는 증감률을 평균하지 않고 `sum(실제) / sum(기준선) − 1`로 본다.
+  - 2026-08-30~11-28 데이터(비 온 날 12일): 비 온 날 따릉이 −50%, 지하철 −6% (평일 −2.5%, 주말·공휴일 −11%). 맑은 날끼리 비교해도 지하철이 −2~3% 나오므로 그 정도는 잡음이다. 추석 연휴처럼 일요일보다도 이용이 적은 날은 날씨와 상관없이 낮게 나온다.
 - **그레인을 섞지 않는다** — 같은 대상이라도 일별 집계와 10분 스냅샷은 별도 팩트로 둔다.
 
 ## 7. 설계 원칙
