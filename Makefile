@@ -1,4 +1,4 @@
-.PHONY: init up down ps logs smoke test backfill dbt-dev dbt clean
+.PHONY: init up down ps logs smoke test backfill dbt-dev dbt metabase clean
 
 init:            ## .env 생성 (비밀값 자동 생성)
 	python3 scripts/init_env.py
@@ -31,6 +31,9 @@ dbt-dev:         ## dbt를 dev 타깃(dev_* 스키마)으로 빌드·테스트 (
 
 dbt:             ## 임의의 dbt 명령 (예: make dbt cmd="ls --resource-type model")
 	docker compose exec -w /opt/airflow/dbt airflow-worker sh -c '$$DBT_EXECUTABLE $(cmd) --profiles-dir .'
+
+metabase:        ## Metabase에 웨어하우스 연결과 날씨 영향 대시보드 생성·갱신 (.env의 METABASE_API_KEY 필요)
+	python3 scripts/metabase_dashboard.py
 
 clean:           ## 컨테이너와 데이터 볼륨까지 삭제 (되돌릴 수 없음)
 	@read -p "모든 데이터 볼륨을 삭제합니다. 계속할까요? [y/N] " ans && [ "$$ans" = y ]
