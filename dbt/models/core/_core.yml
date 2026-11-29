@@ -65,6 +65,15 @@ models:
               arguments:
                 values: [contains, nearest]
 
+  - name: dim_weather_type
+    description: 일 단위 날씨 유형 차원. 정의·우선순위는 seeds/weather_types.csv.
+    columns:
+      - name: weather_type_code
+        data_tests: [unique, not_null]
+      - name: priority
+        description: 조건이 겹칠 때 작은 값이 이긴다
+        data_tests: [unique, not_null]
+
   - name: dim_subway_station
     description: 지하철역 차원. 승하차 데이터의 호선 × 역명 하나가 한 행. 수도권 역 포함.
     data_tests:
@@ -125,6 +134,36 @@ models:
           - accepted_values:
               arguments:
                 values: [없음, 약한 비, 보통 비, 강한 비, 매우 강한 비]
+
+  - name: fct_weather_daily
+    description: 일별 날씨. 관측소 × 날짜 한 행. 날씨 유형을 하나 붙인다 (판정 기준은 dbt_project.yml vars).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [station_id, observed_date]
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: weather_type_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_weather_type')
+                field: weather_type_code
+      - name: precipitation_mm
+        description: 일 강수량 합
+        data_tests:
+          - not_null
+          - value_between:
+              arguments:
+                min_value: 0
+                max_value: 1000
 
   - name: fct_bike_rides_daily
     description: 따릉이 일별 이용. 대여소 × 대여일 한 행.
