@@ -16,6 +16,7 @@ make ps     # 상태 확인 — 모두 healthy면 준비 완료
 make smoke  # 연결 점검 DAG 실행 (worker → SeaweedFS · 웨어하우스)
 make test   # 단위 테스트 (uv 필요)
 make dbt-dev  # dbt 모델을 dev_* 스키마에 빌드·테스트
+make metabase # Metabase에 웨어하우스 연결 + 날씨 영향 대시보드 (아래 참고)
 make backfill src=seoul_subway_daily from=2026-11-01 to=2026-11-28  # to는 마지막 실행일 + 1
 ```
 
@@ -27,7 +28,13 @@ make backfill src=seoul_subway_daily from=2026-11-01 to=2026-11-28  # to는 마�
 | SeaweedFS S3 | http://localhost:8333 | `.env`의 `S3_ACCESS_KEY` / `S3_SECRET_KEY` |
 | 웨어하우스 | `localhost:5433` / DB `warehouse` | `.env`의 `WAREHOUSE_USER` / `WAREHOUSE_PASSWORD` |
 
-Metabase에서 웨어하우스를 연결할 때는 호스트 `postgres-warehouse`, 포트 `5432`, 읽기 전용 계정 `bi_reader`를 쓴다.
+### Metabase 대시보드
+
+대시보드는 `scripts/metabase_dashboard.py`가 코드로 만든다. 몇 번 실행해도 결과가 같고, UI에서 고친 질문·배치는 다시 실행하면 스크립트 내용으로 돌아간다.
+
+1. http://localhost:3000 에서 관리자 계정을 만든다. 데이터 추가 단계는 건너뛴다.
+2. 관리자 설정 › 인증 › API 키에서 Admin 그룹 키를 만들고 `.env`의 `METABASE_API_KEY`에 넣는다.
+3. `make metabase`를 실행하면 웨어하우스 연결(`Warehouse`: `postgres-warehouse:5432`, 읽기 전용 계정 `bi_reader`, `core`·`marts` 스키마), '서울 날씨 영향' 컬렉션, 대시보드가 만들어진다.
 
 ## 데이터 출처
 
