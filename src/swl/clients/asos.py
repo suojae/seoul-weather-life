@@ -4,7 +4,7 @@
         ?serviceKey=..&dataType=JSON&dataCd=ASOS&dateCd=HR
         &stnIds=108&startDt=YYYYMMDD&startHh=00&endDt=YYYYMMDD&endHh=23&numOfRows=..&pageNo=..
 
-요청 한 번에 관측소 하나만 받을 수 있어 sources.yml의 stations마다 요청한다.
+요청 한 번에 관측소 하나만 받을 수 있어 conf/sources.yml의 stations마다 요청한다.
 전날 자료까지만 제공되며, 당일 이후를 요청하면 resultCode 99("전날 자료까지 제공됩니다")가 온다.
 """
 

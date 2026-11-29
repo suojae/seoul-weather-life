@@ -28,7 +28,7 @@ x-airflow-common: &airflow-common
       "extra": {"endpoint_url": "http://seaweedfs:8333", "region_name": "us-east-1"}}
     # 수집 패키지(src/swl)와 소스 정의를 마운트해 DAG과 worker가 import한다
     PYTHONPATH: /opt/airflow/src
-    SWL_SOURCES: /opt/airflow/sources.yml
+    SWL_SOURCES: /opt/airflow/conf/sources.yml
     # dbt: 컨테이너 안에서는 웨어하우스 서비스 이름으로 접속한다 (로컬은 localhost:5433)
     DBT_HOST: postgres-warehouse
     DBT_PORT: '5432'
@@ -39,7 +39,9 @@ x-airflow-common: &airflow-common
     - ./airflow/config:/opt/airflow/config
     - ./airflow/plugins:/opt/airflow/plugins
     - ./src:/opt/airflow/src:ro
-    - ./sources.yml:/opt/airflow/sources.yml:ro
+    # 파일 하나만 bind mount하면 git checkout이 파일을 새 inode로 바꿀 때 컨테이너는 지워진 옛 파일을 계속 본다.
+    # 그래서 디렉터리째 마운트한다
+    - ./conf:/opt/airflow/conf:ro
     - ./dbt:/opt/airflow/dbt
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on: &airflow-common-depends-on
