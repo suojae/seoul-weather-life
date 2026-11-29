@@ -1,4 +1,4 @@
-"""DAG 팩토리: sources.yml의 소스마다 `ingest__<이름>` DAG을 만든다.
+"""DAG 팩토리: conf/sources.yml의 소스마다 `ingest__<이름>` DAG을 만든다.
 
     extract  소스 API → 랜딩 존 (SeaweedFS)  dt 파티션 교체
     load     랜딩 존 → 웨어하우스 raw 테이블  dt 파티션 교체, raw Asset 갱신
@@ -21,7 +21,7 @@ from swl.errors import DataNotReady
 from swl.sources import Source, load_sources
 
 KST = pendulum.timezone("Asia/Seoul")
-SOURCES = load_sources(os.environ.get("SWL_SOURCES", "/opt/airflow/sources.yml"))
+SOURCES = load_sources(os.environ.get("SWL_SOURCES", "/opt/airflow/conf/sources.yml"))
 
 
 def _run_date() -> date:

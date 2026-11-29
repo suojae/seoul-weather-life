@@ -1,7 +1,7 @@
 """URL 하나로 공개된 GeoJSON 파일 (예: 행정동 경계).
 
 파일 전체를 한 페이지로 랜딩 존에 그대로 저장하고, 적재할 때 Feature 하나를 레코드 한 행으로 푼다.
-URL은 sources.yml의 params.url로 받는다. 버전이 들어간 URL을 고정해 두고, 경계가 바뀌면 URL을 올린다.
+URL은 conf/sources.yml의 params.url로 받는다. 버전이 들어간 URL을 고정해 두고, 경계가 바뀌면 URL을 올린다.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""sources.yml을 읽어 수집 소스 정의를 만든다."""
+"""conf/sources.yml을 읽어 수집 소스 정의를 만든다."""
 
 from __future__ import annotations
 

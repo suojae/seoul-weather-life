@@ -3,7 +3,7 @@
     source_freshness  raw가 너무 오래되지 않았는지 검사 (dbt source freshness)
     dbt               Cosmos가 dbt 모델·테스트를 각각 Airflow 태스크로 펼친다
 
-시간 스케줄이 없다. sources.yml의 fact 소스 raw Asset이 마지막 실행 이후 모두 갱신되면 실행된다.
+시간 스케줄이 없다. conf/sources.yml의 fact 소스 raw Asset이 마지막 실행 이후 모두 갱신되면 실행된다.
 reference 소스(대여소·역·행정동·공휴일)는 기다리지 않고, 다음 변환 때 최신 스냅샷이 반영된다.
 dbt는 Airflow와 분리된 가상환경(DBT_EXECUTABLE)에서 돌고, 태스크는 Celery `dbt` 큐로 간다.
 """
@@ -22,7 +22,7 @@ from swl.sources import load_sources
 
 DBT_DIR = "/opt/airflow/dbt"
 DBT = os.environ.get("DBT_EXECUTABLE", "dbt")
-SOURCES = load_sources(os.environ.get("SWL_SOURCES", "/opt/airflow/sources.yml"))
+SOURCES = load_sources(os.environ.get("SWL_SOURCES", "/opt/airflow/conf/sources.yml"))
 FACTS = [s for s in SOURCES.values() if s.kind == "fact"]
 FACT_FRESHNESS = [f"source:raw.{s.raw_table.split('.')[1]}" for s in FACTS]
 
