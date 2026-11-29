@@ -19,7 +19,7 @@ holidays as (
 
 select
     to_char(d.date_day, 'YYYYMMDD')::int                     as date_key,
-    d.date_day                                               as date_day,
+    d.date_day,
     extract(year from d.date_day)::int                       as year,
     extract(quarter from d.date_day)::int                    as quarter,
     extract(month from d.date_day)::int                      as month,
@@ -29,7 +29,7 @@ select
     extract(isodow from d.date_day) in (6, 7)                as is_weekend,
     h.holiday_date is not null                               as is_holiday,
     h.holiday_name,
-    not (extract(isodow from d.date_day) in (6, 7) or h.holiday_date is not null) as is_workday,
+    extract(isodow from d.date_day) not in (6, 7) and h.holiday_date is null as is_workday,
     case
         when extract(month from d.date_day) in (3, 4, 5)  then '봄'
         when extract(month from d.date_day) in (6, 7, 8)  then '여름'

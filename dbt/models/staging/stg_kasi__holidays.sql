@@ -18,9 +18,9 @@ where false
 {% else %}
 
 with source as (
-    select dt, record, loaded_at
-    from {{ source('raw', 'kasi_holidays') }}
-    where dt = (select max(dt) from {{ source('raw', 'kasi_holidays') }})
+    select src.dt, src.record, src.loaded_at
+    from {{ source('raw', 'kasi_holidays') }} src
+    where src.dt = (select max(latest.dt) from {{ source('raw', 'kasi_holidays') }} latest)
 )
 
 select

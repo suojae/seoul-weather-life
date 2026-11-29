@@ -1,0 +1,21 @@
+[sqlfluff]
+dialect = postgres
+templater = dbt
+max_line_length = 120
+# 이 저장소의 SQL 스타일과 부딪히는 규칙은 끈다.
+#   LT01  `as`를 세로로 맞춰 쓴다 (정렬용 공백)
+#   LT02  case·조인 조건을 정렬해서 들여 쓴다
+#   LT09  select 대상을 짧으면 한 줄에 쓴다
+#   AL01  테이블 별칭에 as를 쓰지 않는다 (`from fct f`)
+#   ST06  select 컬럼 순서는 의미 순서로 둔다 (키 → 측정값)
+#   ST07  키 이름이 같으면 `join ... using (key)`를 쓴다
+#   ST09  조인 조건의 좌우 순서를 강제하지 않는다
+#   AM05  `join`은 inner join으로 읽는다
+#   RF04  year·month·hour 같은 컬럼 이름은 이미 마트·대시보드가 쓴다
+exclude_rules = LT01, LT02, LT09, AL01, ST06, ST07, ST09, AM05, RF04
+
+[sqlfluff:templater:dbt]
+project_dir = .
+profiles_dir = .
+profile = seoul_weather_life
+target = ci

@@ -1,0 +1,6 @@
+# CI의 dbt 잡이 설치한다. dbt 버전은 airflow/Dockerfile의 dbt-venv와 맞춘다.
+dbt-core~=1.12.7
+dbt-postgres==1.11.0
+sqlfluff==4.5.0
+sqlfluff-templater-dbt==4.5.0
+pyyaml>=6.0   # scripts/ci_raw_tables.py가 conf/sources.yml을 읽는다

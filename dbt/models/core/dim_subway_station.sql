@@ -33,7 +33,8 @@ master as (
 
 by_line as (
     select distinct on (r.line_name, r.station_name)
-        r.line_name, r.station_name, r.via_alias, m.station_code, m.route_name, m.lat, m.lng, 'line+name' as match_method
+        r.line_name, r.station_name, r.via_alias, m.station_code, m.route_name, m.lat, m.lng,
+        'line+name' as match_method
     from routes r
     join master m on m.route_name = r.route_name and m.name_key = r.name_key
     order by r.line_name, r.station_name, m.station_code
@@ -45,7 +46,9 @@ by_name as (
     from keyed k
     join master m on m.name_key = k.name_key
     where not exists (
-        select 1 from by_line b where b.line_name = k.line_name and b.station_name = k.station_name
+        select 1
+        from by_line b
+        where b.line_name = k.line_name and b.station_name = k.station_name
     )
     order by k.line_name, k.station_name, m.station_code
 ),

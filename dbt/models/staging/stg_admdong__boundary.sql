@@ -2,10 +2,10 @@
 -- 원본은 전국이라 시도 코드 11(서울)만 남긴다. 좌표계는 WGS84 (EPSG:4326).
 
 with source as (
-    select dt, record, loaded_at
-    from {{ source('raw', 'admdong_boundary') }}
-    where dt = (select max(dt) from {{ source('raw', 'admdong_boundary') }})
-      and record -> 'properties' ->> 'sido' = '11'
+    select src.dt, src.record, src.loaded_at
+    from {{ source('raw', 'admdong_boundary') }} src
+    where src.dt = (select max(latest.dt) from {{ source('raw', 'admdong_boundary') }} latest)
+      and src.record -> 'properties' ->> 'sido' = '11'
 )
 
 select

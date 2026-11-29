@@ -28,7 +28,7 @@ nearest as (
         limit 1
     ) n
     where s.geom is not null
-      and s.station_id not in (select station_id from contained)
+      and s.station_id not in (select c.station_id from contained c)
 )
 
 select

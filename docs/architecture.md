@@ -240,7 +240,7 @@ ASOS는 요청 한 번에 관측소 하나만 받으므로 `params.stations`의 
 | 단계 | 위치 | 하는 일 |
 |---|---|---|
 | 개발 | 내 브랜치 | `dbt build --target dev` → 개인 스키마에만 쓴다 |
-| PR | GitHub Actions | ruff · sqlfluff · pytest · Postgres 서비스 컨테이너에서 `dbt build --target ci`. 통과해야 머지 |
+| PR | GitHub Actions (`.github/workflows/ci.yml`) | ruff · pytest, PostGIS 서비스 컨테이너에 빈 raw 테이블(`scripts/ci_raw_tables.py`)을 만든 뒤 sqlfluff(dbt 템플레이터) · `dbt build --target ci`. 통과해야 머지 |
 | 운영 | main 머지 후 | 맥북 Airflow가 main을 마운트해 `prod` 타깃으로 실행 |
 
 ## 9. 디렉터리 구조 (계획)
