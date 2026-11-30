@@ -38,6 +38,10 @@ models:
               arguments:
                 to: ref('dim_weather_type')
                 field: weather_type_code
+      - name: pm10_avg_ugm3
+        description: 서울 도시대기 측정소 PM10 일평균의 평균 (㎍/㎥). 날씨처럼 서울 전체 값이다
+      - name: pm25_avg_ugm3
+        description: 서울 도시대기 측정소 PM2.5 일평균의 평균 (㎍/㎥)
       - name: bike_rides
         description: 그 행정동 대여소의 대여 건수 합
         data_tests:

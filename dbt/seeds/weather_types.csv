@@ -2,5 +2,5 @@ weather_type_code,weather_type_name,priority,rule
 rain,비,1,일 강수량이 rain_day_mm(1mm) 이상
 coldwave,한파,2,일 최저기온이 coldwave_tmin_c(-12℃) 이하
 heatwave,폭염,3,일 최고기온이 heatwave_tmax_c(33℃) 이상
-fine_dust,미세먼지 나쁨,4,PM10 일평균 81㎍/㎥ 이상 (대기질 수집 후 적용)
+fine_dust,미세먼지 나쁨,4,서울 도시대기 측정소 평균 PM10 일평균 81㎍/㎥ 이상 또는 PM2.5 36㎍/㎥ 이상
 clear,맑음,9,위 어느 것에도 해당하지 않는 날 (기준선)

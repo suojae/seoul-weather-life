@@ -82,7 +82,9 @@ enriched as (
         w.precipitation_mm,
         w.daytime_precipitation_mm,
         w.temp_max_c,
-        w.temp_min_c
+        w.temp_min_c,
+        w.pm10_avg_ugm3,
+        w.pm25_avg_ugm3
     from daily x
     join {{ ref('dim_date') }} d on d.date_day = x.date_day
     join weather w on w.observed_date = x.date_day
@@ -122,6 +124,8 @@ select
     e.daytime_precipitation_mm,
     e.temp_max_c,
     e.temp_min_c,
+    e.pm10_avg_ugm3,
+    e.pm25_avg_ugm3,
     e.bike_rides,
     round(b.bike_baseline, 1)                                                        as bike_baseline,
     b.bike_baseline_days,

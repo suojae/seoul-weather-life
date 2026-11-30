@@ -19,6 +19,7 @@ make lint   # ruff (PR마다 GitHub Actions가 ruff · pytest · sqlfluff · dbt
 make dbt-dev  # dbt 모델을 dev_* 스키마에 빌드·테스트
 make metabase # Metabase에 웨어하우스 연결 + 날씨 영향 대시보드 (아래 참고)
 make backfill src=seoul_subway_daily from=2026-11-01 to=2026-11-28  # to는 마지막 실행일 + 1
+make backfill-bulk src=airkorea_station_hourly from=2026-09-02 to=2026-11-29  # 한 프로세스로 (API 호출 절약, to 포함)
 ```
 
 | 서비스 | 주소 | 로그인 |

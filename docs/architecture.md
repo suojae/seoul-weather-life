@@ -87,7 +87,7 @@ flowchart TB
 |---|---|---|---|---|
 | 종관기상관측 ASOS | 기상청 | 매시 | daily_batch | 정답 기상 |
 | 방재기상관측 AWS | 기상청 API허브 | 매시 | daily_batch | 촘촘한 관측, 고정폭 텍스트 |
-| 대기오염 측정 | 에어코리아 | 매시 | daily_batch | 미세먼지·오존 |
+| 대기오염 측정 | 에어코리아 | 매시 | daily_batch | 미세먼지·오존. 석 달 전까지만 조회 가능 |
 | 따릉이 이용 건수 | 서울 열린데이터광장 | 일 | daily_batch | |
 | 지하철 역별 승하차 | 서울 열린데이터광장 | 일 | daily_batch | 공개 지연 있음 |
 | 서울 생활인구 (행정동) | 서울 열린데이터광장 | 일 | daily_batch | 공개 지연 있음 |
@@ -134,6 +134,7 @@ flowchart LR
 | `seoul_subway_daily` | `CardSubwayStatsNew` | 3일 | 약 600 |
 | `seoul_bike_rent_daily` | `tbCycleRentUseDayInfo` | 1일 | 4~6만 |
 | `kma_asos_hourly` | ASOS 시간자료 `getWthrDataList` (공공데이터포털) | 1일 | 관측소당 24 |
+| `airkorea_station_hourly` | 에어코리아 측정소별 실시간 측정정보 `getMsrstnAcctoRltmMesureDnsty` (공공데이터포털) | 1일 | 측정소당 24 (서울 도시대기 25곳) |
 
 기준 정보(`kind: reference`)는 활동 데이터와 같은 DAG 팩토리로 수집하지만, 날짜 대신 **스냅샷**을 쌓는다. `lag_days: 0`이라 dt가 곧 스냅샷 날짜이고, staging은 가장 최근 dt만 쓴다. transform DAG을 깨우지 않으며 다음 변환 때 반영된다.
 
@@ -145,6 +146,10 @@ flowchart LR
 | `admdong_boundary` | 행정동 경계 GeoJSON ([vuski/admdongkor](https://github.com/vuski/admdongkor), 버전 고정 URL) | 매월 | 전국 약 3,500 행정동 |
 
 ASOS는 요청 한 번에 관측소 하나만 받으므로 `params.stations`의 관측소마다 요청한다. 현재는 서울(108)만 받는다.
+
+에어코리아 측정소 API는 날짜를 지정할 수 없고 "지금부터 한 달·석 달"을 최신순으로 준다. 그래서 대상 날짜가 들어가는 가장 짧은 기간을 받아 그날 행(1시~24시)만 랜딩에 남긴다. **석 달보다 오래된 날짜는 받을 수 없다.** 서울 도시대기 측정소 25곳은 이름이 자치구 이름이고, 도로변대기 측정소는 넣지 않는다. 값은 확정 전 실시간 자료다.
+
+`make backfill`은 날짜마다 따로 실행돼 날짜 × 측정소만큼 API를 부른다 (개발 계정은 하루 호출 한도가 작다). `make backfill-bulk`(`swl.bulk_backfill`)는 한 프로세스에서 클라이언트 하나로 여러 날짜를 돌려, 에어코리아는 측정소마다 한 번만 부른다 (석 달 backfill = 50회). Airflow를 거치지 않으니 raw Asset이 갱신되지 않는다. 끝나면 `make dbt cmd=build`로 변환한다.
 
 공개 지연은 2026-11-27에 API를 직접 호출해 확인했다.
 
@@ -177,6 +182,7 @@ ASOS는 요청 한 번에 관측소 하나만 받으므로 `params.stations`의 
 | `stg_seoul__subway_station` | 역 × 노선 (최근 스냅샷) | |
 | `stg_kasi__holidays` | 공휴일 (최근 스냅샷) | raw 테이블이 아직 없으면 빈 결과 (활용신청 전에도 dim_date가 만들어지게) |
 | `stg_admdong__boundary` | 서울 행정동 (최근 스냅샷) | 시도 코드 11만, GeoJSON → PostGIS MultiPolygon (EPSG:4326) |
+| `stg_airkorea__station_hourly` | 측정소 × 시간 (1~24시) | 결측 "-" → null (사유는 `*_flag`), 24시는 그날의 마지막 시간 |
 
 따릉이 이용 정보의 `RENT_ID`는 이름과 달리 대여소 번호("01337")라 `station_no`로 부른다. 대여소 정보의 `RENT_NO`와 같고, `RENT_ID`("ST-10")와는 다르다.
 
@@ -194,7 +200,8 @@ ASOS는 요청 한 번에 관측소 하나만 받으므로 `params.stations`의 
 | core 팩트 | 그레인 | 키 | 측정값 |
 |---|---|---|---|
 | `fct_weather_hourly` | 관측소 × 정시 | `date_key`, `hour`, `station_id` | 기온·강수·습도·풍속 등, `is_rain`, `rain_band` (기상청 시간 강수 강도: 약한 비 3mm 미만 · 보통 3~15 · 강한 15~30 · 매우 강한 30 이상) |
-| `fct_weather_daily` | 관측소 × 날짜 | `date_key`, `station_id`, `weather_type_code` | 일 강수량·강수 시간·07~21시 강수량, 최고·최저·평균 기온 등. 날씨 유형 판정: 비 = 일 강수량 1mm 이상, 한파 = 최저 −12℃ 이하, 폭염 = 최고 33℃ 이상 (`dbt_project.yml` vars) |
+| `fct_weather_daily` | 관측소 × 날짜 | `date_key`, `station_id`, `weather_type_code` | 일 강수량·강수 시간·07~21시 강수량, 최고·최저·평균 기온 등. 날씨 유형 판정: 비 = 일 강수량 1mm 이상, 한파 = 최저 −12℃ 이하, 폭염 = 최고 33℃ 이상, 미세먼지 나쁨 = 서울 도시대기 측정소 평균 PM10 81㎍/㎥ 이상 또는 PM2.5 36㎍/㎥ 이상 (`dbt_project.yml` vars) |
+| `fct_air_quality_daily` | 측정소 × 날짜 | `date_key`, `station_code`, `gu_code` | PM10·PM2.5 일평균(유효 18시간 이상일 때만)·최고, O3 최고, NO2 평균, 통합대기환경지수 최고 |
 | `fct_bike_rides_daily` | 대여소 × 대여일 | `date_key`, `station_no` | 이용 건수(정기권·일일권·기타로도 나눔), 거리·시간·칼로리·탄소 |
 | `fct_subway_ridership_daily` | 역(호선 × 역명) × 사용일 | `date_key`, `station_key` | 승차·하차·합계 |
 
@@ -223,7 +230,7 @@ ASOS는 요청 한 번에 관측소 하나만 받으므로 `params.stations`의 
 ### 핵심 설계 결정
 
 - **`dim_dong`이 연결고리** — 관측소·측정소·대여소·역 좌표를 PostGIS로 행정동에 배정한다. 날씨는 행정동마다 가장 가까운 AWS 관측소 값을 쓴다.
-- **"평소 대비"로 비교** — `mart_weather_impact`는 같은 행정동·같은 달·같은 요일 그룹의 맑은 날 평균(그날 자신 제외)을 기준선으로 따릉이 이용·지하철 승하차 증감률을 낸다. 공휴일은 무슨 요일이든 일요일과 묶는다 (`day_group = '일·공휴일'`). 토요일과 일요일은 지하철 승하차가 30% 넘게 달라 주말을 하나로 묶지 않는다. 날씨 유형: 맑음 · 비 · 폭염 · 한파 · 미세먼지 나쁨 (미세먼지는 대기질 수집 후). 서울시 전체는 증감률을 평균하지 않고 `sum(실제) / sum(기준선) − 1`로 본다.
+- **"평소 대비"로 비교** — `mart_weather_impact`는 같은 행정동·같은 달·같은 요일 그룹의 맑은 날 평균(그날 자신 제외)을 기준선으로 따릉이 이용·지하철 승하차 증감률을 낸다. 공휴일은 무슨 요일이든 일요일과 묶는다 (`day_group = '일·공휴일'`). 토요일과 일요일은 지하철 승하차가 30% 넘게 달라 주말을 하나로 묶지 않는다. 날씨 유형: 맑음 · 비 · 폭염 · 한파 · 미세먼지 나쁨. 서울시 전체는 증감률을 평균하지 않고 `sum(실제) / sum(기준선) − 1`로 본다.
   - 2026-08-30~11-28 데이터(비 온 날 12일): 비 온 날 따릉이 −50%, 지하철 −6% (평일 −2.5%, 주말·공휴일 −11%). 맑은 날끼리 비교해도 지하철이 −2~3% 나오므로 그 정도는 잡음이다. 추석 연휴처럼 일요일보다도 이용이 적은 날은 날씨와 상관없이 낮게 나온다.
 - **그레인을 섞지 않는다** — 같은 대상이라도 일별 집계와 10분 스냅샷은 별도 팩트로 둔다.
 

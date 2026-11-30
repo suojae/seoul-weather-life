@@ -26,13 +26,13 @@ worker는 상시 띄워 둔다 (유휴 worker는 수백 MB 수준).
 
 | 추가 | 연습하는 패턴 |
 |---|---|
-| DAG 팩토리 + `conf/sources.yml` | 소스 추가 = 설정 한 줄 + 클라이언트 하나 |
+| ✅ DAG 팩토리 + `conf/sources.yml` | 소스 추가 = 설정 한 줄 + 클라이언트 하나 |
 | AWS 관측 (기상청 API허브) | 고정폭 텍스트 파싱, 데이터 양 증가에 따른 파티셔닝·incremental |
-| 에어코리아 대기질 | 다른 기관 키 매핑, 날씨 유형 "미세먼지 나쁨" |
+| ✅ 에어코리아 대기질 | 다른 기관 키 매핑, 날씨 유형 "미세먼지 나쁨" |
 | 서울 생활인구 | 공개 지연이 긴 소스, 늦게 도착하는 데이터 |
 | 따릉이 거치 현황 · 실시간 도시데이터 | 10분 스냅샷 append (`realtime_poll`) |
 | 대여소·역 마스터 | SCD Type 2 |
-| GitHub Actions CI | ruff · sqlfluff · pytest · `dbt build --target ci` |
+| ✅ GitHub Actions CI | ruff · sqlfluff · pytest · `dbt build --target ci` |
 | 실패 알림 · SLA | Slack/Discord 웹훅, source freshness 경보 |
 | (선택) 전력 수요 등 영향 데이터 | 도메인 간 조인 |
 

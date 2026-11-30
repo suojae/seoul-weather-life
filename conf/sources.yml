@@ -39,6 +39,20 @@ sources:
     schedule: "0 7 * * *"
     raw_table: raw.kma_asos_hourly
 
+  airkorea_station_hourly:
+    description: 에어코리아 측정소별 시간 측정정보 — PM10·PM2.5·O3·NO2·CO·SO2 (확정 전 실시간 자료)
+    client: airkorea_station
+    service: getMsrstnAcctoRltmMesureDnsty
+    params:
+      # 서울 도시대기 측정소 25곳. 측정소 이름이 곧 자치구 이름이다. 측정소 하나당 요청 1회
+      # 도로변대기 측정소(강남대로 등)는 차량 영향이 커서 넣지 않는다
+      stations: [종로구, 중구, 용산구, 성동구, 광진구, 동대문구, 중랑구, 성북구, 강북구, 도봉구,
+                 노원구, 은평구, 서대문구, 마포구, 양천구, 강서구, 구로구, 금천구, 영등포구, 동작구,
+                 관악구, 서초구, 강남구, 송파구, 강동구]
+    lag_days: 1        # 2026-11-30 확인: 24시 자료가 다음 날 0시 넘어 들어온다. 석 달 전까지만 조회 가능
+    schedule: "0 7 * * *"
+    raw_table: raw.airkorea_station_hourly
+
   # ── 기준 정보 (reference) ─────────────────────────────────────────────
 
   seoul_bike_station:

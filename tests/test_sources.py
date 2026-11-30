@@ -30,7 +30,7 @@ def test_rejects_unsafe_raw_table(table):
 def test_kinds_split_fact_and_reference():
     sources = load_sources(ROOT / "conf" / "sources.yml")
     facts = {n for n, s in sources.items() if s.kind == "fact"}
-    assert facts == {"seoul_subway_daily", "seoul_bike_rent_daily", "kma_asos_hourly"}
+    assert facts == {"seoul_subway_daily", "seoul_bike_rent_daily", "kma_asos_hourly", "airkorea_station_hourly"}
     assert all(s.lag_days == 0 for s in sources.values() if s.kind == "reference")  # dt = 스냅샷 날짜
 
 

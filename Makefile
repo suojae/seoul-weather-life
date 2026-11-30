@@ -1,4 +1,4 @@
-.PHONY: init up down ps logs smoke test lint backfill dbt-dev dbt metabase clean
+.PHONY: init up down ps logs smoke test lint backfill backfill-bulk dbt-dev dbt metabase clean
 
 init:            ## .env 생성 (비밀값 자동 생성)
 	python3 scripts/init_env.py
@@ -30,7 +30,10 @@ backfill:        ## 수집 backfill (예: make backfill src=seoul_subway_daily f
 	docker compose exec airflow-apiserver airflow dags unpause ingest__$(src)
 	docker compose exec airflow-apiserver airflow backfill create --dag-id ingest__$(src) --from-date $(from) --to-date $(to)
 
-dbt-dev:         ## dbt를 dev 타깃(dev_* 스키마)으로 빌드·테스트 (예: make dbt-dev args="--select staging")
+backfill-bulk:   ## 여러 날짜를 한 프로세스로 수집·적재 (API 호출 절약. 예: make backfill-bulk src=airkorea_station_hourly from=2026-09-01 to=2026-11-29)
+	docker compose exec airflow-worker python -m swl.bulk_backfill $(src) $(from) $(to)
+
+dbt-dev:        ## dbt를 dev 타깃(dev_* 스키마)으로 빌드·테스트 (예: make dbt-dev args="--select staging")
 	docker compose exec -w /opt/airflow/dbt airflow-worker sh -c '$$DBT_EXECUTABLE build --profiles-dir . --target dev $(args)'
 
 dbt:             ## 임의의 dbt 명령 (예: make dbt cmd="ls --resource-type model")
