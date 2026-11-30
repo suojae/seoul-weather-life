@@ -14,7 +14,7 @@ import os
 from datetime import date, timedelta
 
 import pendulum
-from airflow.sdk import Asset, dag, task, get_current_context
+from airflow.sdk import Asset, dag, get_current_context, task
 
 from swl import pipeline
 from swl.errors import DataNotReady

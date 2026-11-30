@@ -20,7 +20,7 @@ bike as (
     from {{ ref('fct_bike_rides_daily') }} f
     join {{ ref('dim_bike_station') }} s using (station_no)
     where s.dong_code is not null
-    group by 1, 2
+    group by s.dong_code, f.rent_date
 ),
 
 subway as (
@@ -28,18 +28,25 @@ subway as (
     from {{ ref('fct_subway_ridership_daily') }} f
     join {{ ref('dim_subway_station') }} s using (station_key)
     where s.dong_code is not null            -- 서울 밖 역 제외
-    group by 1, 2
+    group by s.dong_code, f.use_date
 ),
 
 -- 소스마다 적재된 날짜 범위. 범위 안에서 행이 없는 날은 0건, 범위 밖은 모름(null)으로 둔다.
-bike_range   as (select min(date_day) as lo, max(date_day) as hi from bike),
+bike_range as (select min(date_day) as lo, max(date_day) as hi from bike),
+
 subway_range as (select min(date_day) as lo, max(date_day) as hi from subway),
-bike_dongs   as (select distinct dong_code from bike),
+
+bike_dongs as (select distinct dong_code from bike),
+
 subway_dongs as (select distinct dong_code from subway),
 
 spine as (
     select d.dong_code, w.observed_date as date_day
-    from (select dong_code from bike_dongs union select dong_code from subway_dongs) d
+    from (
+        select dong_code from bike_dongs
+        union
+        select dong_code from subway_dongs
+    ) d
     cross join weather w
 ),
 

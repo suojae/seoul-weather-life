@@ -7,7 +7,7 @@ scheduler → Redis → Celery worker 경로로 태스크가 실행되는지, wo
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from airflow.sdk import dag, task
 
@@ -20,7 +20,7 @@ def platform_smoke_test():
 
         hook = S3Hook(aws_conn_id="landing")
         key = "_smoke/hello.json"
-        body = json.dumps({"checked_at": datetime.now(timezone.utc).isoformat()})
+        body = json.dumps({"checked_at": datetime.now(UTC).isoformat()})
         hook.load_string(body, key=key, bucket_name="landing", replace=True)
         assert hook.check_for_key(key, bucket_name="landing")
         return key

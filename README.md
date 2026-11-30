@@ -15,6 +15,7 @@ make up     # 전체 스택 빌드·기동
 make ps     # 상태 확인 — 모두 healthy면 준비 완료
 make smoke  # 연결 점검 DAG 실행 (worker → SeaweedFS · 웨어하우스)
 make test   # 단위 테스트 (uv 필요)
+make lint   # ruff (PR마다 GitHub Actions가 ruff · pytest · sqlfluff · dbt build를 돈다)
 make dbt-dev  # dbt 모델을 dev_* 스키마에 빌드·테스트
 make metabase # Metabase에 웨어하우스 연결 + 날씨 영향 대시보드 (아래 참고)
 make backfill src=seoul_subway_daily from=2026-11-01 to=2026-11-28  # to는 마지막 실행일 + 1

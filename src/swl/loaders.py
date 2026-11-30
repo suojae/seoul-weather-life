@@ -29,19 +29,23 @@ def lock_table(cur, table: str) -> None:
     cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (table,))
 
 
-def ensure_raw_table(cur, table: str) -> None:
+def raw_table_ddl(table: str) -> list[str]:
+    """raw 테이블과 dt 인덱스를 만드는 SQL. 적재기와 CI(scripts/ci_raw_tables.py)가 같이 쓴다."""
     index = table.split(".", 1)[1] + "_dt_idx"
-    cur.execute(
-        f"""
-        CREATE TABLE IF NOT EXISTS {table} (
-            dt          date        NOT NULL,
-            record      jsonb       NOT NULL,
-            landing_key text        NOT NULL,
-            loaded_at   timestamptz NOT NULL DEFAULT now()
-        )
-        """
-    )
-    cur.execute(f"CREATE INDEX IF NOT EXISTS {index} ON {table} (dt)")
+    return [
+        f"""CREATE TABLE IF NOT EXISTS {table} (
+    dt          date        NOT NULL,
+    record      jsonb       NOT NULL,
+    landing_key text        NOT NULL,
+    loaded_at   timestamptz NOT NULL DEFAULT now()
+)""",
+        f"CREATE INDEX IF NOT EXISTS {index} ON {table} (dt)",
+    ]
+
+
+def ensure_raw_table(cur, table: str) -> None:
+    for sql in raw_table_ddl(table):
+        cur.execute(sql)
 
 
 def load_partition(
@@ -76,7 +80,5 @@ def load_partition(
 
 def _insert(cur, table: str, batch: list[tuple]) -> int:
     if batch:
-        cur.executemany(
-            f"INSERT INTO {table} (dt, record, landing_key) VALUES (%s, %s::jsonb, %s)", batch
-        )
+        cur.executemany(f"INSERT INTO {table} (dt, record, landing_key) VALUES (%s, %s::jsonb, %s)", batch)
     return len(batch)

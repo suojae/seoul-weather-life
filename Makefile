@@ -1,4 +1,4 @@
-.PHONY: init up down ps logs smoke test backfill dbt-dev dbt metabase clean
+.PHONY: init up down ps logs smoke test lint backfill dbt-dev dbt metabase clean
 
 init:            ## .env 생성 (비밀값 자동 생성)
 	python3 scripts/init_env.py
@@ -21,6 +21,10 @@ smoke:           ## 플랫폼 연결 점검 DAG 실행
 
 test:            ## 단위 테스트 (Docker 불필요)
 	uv run pytest -q
+
+lint:            ## ruff (CI와 같은 버전). SQL은 CI에서 sqlfluff로 본다
+	uvx ruff@0.17.6 check .
+	uvx ruff@0.17.6 format --check .
 
 backfill:        ## 수집 backfill (예: make backfill src=seoul_subway_daily from=2026-11-01 to=2026-11-27)
 	docker compose exec airflow-apiserver airflow dags unpause ingest__$(src)

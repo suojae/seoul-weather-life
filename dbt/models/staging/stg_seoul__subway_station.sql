@@ -2,9 +2,9 @@
 -- 수도권 전철 전체가 들어 있어 서울 밖 역도 있다.
 
 with source as (
-    select dt, record, loaded_at
-    from {{ source('raw', 'seoul_subway_station') }}
-    where dt = (select max(dt) from {{ source('raw', 'seoul_subway_station') }})
+    select src.dt, src.record, src.loaded_at
+    from {{ source('raw', 'seoul_subway_station') }} src
+    where src.dt = (select max(latest.dt) from {{ source('raw', 'seoul_subway_station') }} latest)
 )
 
 select

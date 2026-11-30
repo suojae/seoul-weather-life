@@ -2,9 +2,9 @@
 -- station_id(RENT_ID, "ST-10")가 이용 정보(stg_seoul__bike_rent_daily.station_id)와 같은 키다.
 
 with source as (
-    select dt, record, loaded_at
-    from {{ source('raw', 'seoul_bike_station') }}
-    where dt = (select max(dt) from {{ source('raw', 'seoul_bike_station') }})
+    select src.dt, src.record, src.loaded_at
+    from {{ source('raw', 'seoul_bike_station') }} src
+    where src.dt = (select max(latest.dt) from {{ source('raw', 'seoul_bike_station') }} latest)
 )
 
 select

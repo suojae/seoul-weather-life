@@ -158,3 +158,9 @@ def test_insert_is_batched():
     for i in range(0, len(rows), loaders.INSERT_BATCH):
         loaders._insert(Cur(), "raw.demo", rows[i : i + loaders.INSERT_BATCH])
     assert batches == [loaders.INSERT_BATCH, 1]
+
+
+def test_raw_table_ddl_matches_table_name():
+    create, index = loaders.raw_table_ddl("raw.demo")
+    assert create.startswith("CREATE TABLE IF NOT EXISTS raw.demo (")
+    assert index == "CREATE INDEX IF NOT EXISTS demo_dt_idx ON raw.demo (dt)"

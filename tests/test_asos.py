@@ -45,7 +45,10 @@ def test_one_request_per_station_with_day_range():
 
     pages = list(_client(handler).fetch_source(_source(stations=(108, 119)), DAY))
 
-    assert seen == [("108", "20261126", "00", "20261126", "23", "JSON"), ("119", "20261126", "00", "20261126", "23", "JSON")]
+    assert seen == [
+        ("108", "20261126", "00", "20261126", "23", "JSON"),
+        ("119", "20261126", "00", "20261126", "23", "JSON"),
+    ]
     assert [p.number for p in pages] == [1, 2]  # 관측소가 달라도 페이지 번호는 이어진다
     assert sum(len(p.rows) for p in pages) == 48
     assert AsosHourlyClient.rows_from_body(pages[1].body)[0]["stnId"] == "119"
@@ -72,12 +75,20 @@ def test_not_published_yet(code, msg):
 
 def test_other_error_codes_raise_source_error():
     with pytest.raises(SourceError) as exc:
-        list(_client(lambda r: httpx.Response(200, json=_resp("10", "INVALID_REQUEST_PARAMETER_ERROR"))).fetch_source(_source(), DAY))
+        list(
+            _client(lambda r: httpx.Response(200, json=_resp("10", "INVALID_REQUEST_PARAMETER_ERROR"))).fetch_source(
+                _source(), DAY
+            )
+        )
     assert not isinstance(exc.value, DataNotReady)
 
 
 def test_xml_auth_error_raises():
-    xml = "<OpenAPI_ServiceResponse><cmmMsgHeader><returnAuthMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</returnAuthMsg></cmmMsgHeader></OpenAPI_ServiceResponse>"
+    xml = (
+        "<OpenAPI_ServiceResponse><cmmMsgHeader>"
+        "<returnAuthMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</returnAuthMsg>"
+        "</cmmMsgHeader></OpenAPI_ServiceResponse>"
+    )
     with pytest.raises(SourceError):
         list(_client(lambda r: httpx.Response(200, text=xml)).fetch_source(_source(), DAY))
 
