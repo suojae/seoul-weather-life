@@ -16,6 +16,8 @@ sources:
         description: 서울 지하철 호선별 역별 일별 승하차 (dt = 사용일)
       - name: seoul_bike_rent_daily
         description: 따릉이 대여소별 일별 이용 정보 (dt = 대여일)
+      - name: airkorea_station_hourly
+        description: 에어코리아 측정소별 시간 측정정보 (dt = 측정일, 1시~24시)
 
       # 기준 정보 스냅샷 (dt = 스냅샷 날짜). staging은 가장 최근 스냅샷만 쓴다.
       - name: seoul_bike_station

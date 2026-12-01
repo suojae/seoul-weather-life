@@ -164,6 +164,39 @@ models:
               arguments:
                 min_value: 0
                 max_value: 1000
+      - name: pm10_avg_ugm3
+        description: 서울 도시대기 측정소 PM10 일평균의 평균. 대기질 자료가 없는 날은 null
+      - name: pm25_avg_ugm3
+        description: 서울 도시대기 측정소 PM2.5 일평균의 평균
+      - name: air_stations
+        description: PM10 일평균을 낸 측정소 수 (최대 25)
+
+  - name: fct_air_quality_daily
+    description: >
+      일별 대기질. 측정소 × 날짜 한 행. 유효 시간이 air_quality_min_hours 미만이면 일평균이 null이다.
+      도시대기 측정소는 이름이 자치구 이름이라 gu_code가 붙는다.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [station_code, measured_date]
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: gu_code
+        description: 자치구 코드. 도시대기 측정소만
+        data_tests:
+          - not_null:
+              config:
+                where: "network = '도시대기'"
+      - name: pm10_avg_ugm3
+        description: PM10 일평균 (㎍/㎥)
+      - name: pm25_avg_ugm3
+        description: PM2.5 일평균 (㎍/㎥)
 
   - name: fct_bike_rides_daily
     description: 따릉이 일별 이용. 대여소 × 대여일 한 행.

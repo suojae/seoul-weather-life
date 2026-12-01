@@ -17,6 +17,9 @@ vars:
   weather_rain_day_mm: 1.0        # 일 강수량 1mm 이상이면 비 온 날 (기상청 강수일수 기준 중 하나)
   weather_heatwave_tmax_c: 33     # 폭염주의보 기준: 일 최고기온 33℃ 이상
   weather_coldwave_tmin_c: -12    # 한파주의보 기준: 아침 최저기온 -12℃ 이하
+  weather_fine_dust_pm10: 81      # 미세먼지 예보 등급 '나쁨': PM10 일평균 81㎍/㎥ 이상
+  weather_fine_dust_pm25: 36      #                  또는 PM2.5 일평균 36㎍/㎥ 이상
+  air_quality_min_hours: 18       # 측정소 일평균은 유효 시간이 18시간(75%) 이상일 때만 낸다
 
 models:
   seoul_weather_life:

@@ -127,3 +127,29 @@ models:
         data_tests: [unique, not_null]
       - name: geom
         data_tests: [not_null]
+
+  - name: stg_airkorea__station_hourly
+    description: 에어코리아 측정소별 시간 측정정보. 측정소 × 시간 한 행. 확정 전 실시간 자료.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [station_code, measured_date, measured_hour]
+    columns:
+      - name: station_code
+        data_tests: [not_null]
+      - name: measured_hour
+        description: 1~24. 24는 그날의 마지막 시간 (다음 날 0시)
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 1, max_value: 24}
+      - name: pm10_ugm3
+        description: 미세먼지 PM10 (㎍/㎥). 점검·장애 시간은 null
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 2000}
+      - name: pm25_ugm3
+        description: 초미세먼지 PM2.5 (㎍/㎥). 점검·장애 시간은 null
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1000}
